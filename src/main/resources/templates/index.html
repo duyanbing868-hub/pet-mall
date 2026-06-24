@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>宠物商城</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<header class="topbar">
+    <div class="topbar-left">
+        <a class="brand" th:href="@{/}">宠物商城</a>
+        <a th:href="@{/cart}" th:if="${loginUser != null and loginUser.customer}">购物车</a>
+        <a th:href="@{/orders}" th:if="${loginUser != null and loginUser.customer}">我的订单</a>
+        <a th:href="@{/merchant}" th:if="${loginUser != null and loginUser.merchant}">商家后台</a>
+        <a th:href="@{/admin}" th:if="${loginUser != null and loginUser.admin}">管理员后台</a>
+    </div>
+    <nav class="topbar-actions">
+        <span class="account-badge" th:if="${loginUser != null}" th:text="${loginUser.displayName + ' / ' + loginUser.role}"></span>
+        <a class="button secondary" th:href="@{/login}" th:if="${loginUser == null}">登录</a>
+        <a class="button" th:href="@{/register}" th:if="${loginUser == null}">注册</a>
+        <form th:action="@{/logout}" method="post" th:if="${loginUser != null}">
+            <button class="secondary" type="submit">退出</button>
+        </form>
+    </nav>
+</header>
+
+<main class="page">
+    <section class="hero">
+        <div>
+            <h1>宠物用品商城</h1>
+            <p>普通用户可浏览商品、加入购物车并下单；商家通过审核后上架商品并处理订单；管理员负责商家审批、账号状态和商品打回。</p>
+        </div>
+        <div class="panel search-panel">
+            <form class="search" th:action="@{/products}" method="get">
+                <input name="keyword" placeholder="搜索商品" th:value="${keyword}">
+                <button type="submit">搜索商品</button>
+            </form>
+            <p class="muted" th:if="${loginUser != null and loginUser.merchant}" th:text="'商家审核状态：' + ${loginUser.merchantReviewStatus}"></p>
+        </div>
+    </section>
+
+    <div class="toolbar">
+        <a class="pill" th:href="@{/products}">全部</a>
+        <a class="pill" th:href="@{/products(category='宠物食品')}">宠物食品</a>
+        <a class="pill" th:href="@{/products(category='清洁用品')}">清洁用品</a>
+        <a class="pill" th:href="@{/products(category='户外用品')}">户外用品</a>
+        <a class="pill" th:href="@{/products(category='衣饰用品')}">衣饰用品</a>
+    </div>
+
+    <div class="alert success" th:if="${success}" th:text="${success}"></div>
+    <div class="alert error" th:if="${error}" th:text="${error}"></div>
+
+    <section class="grid">
+        <a class="card product-card" th:each="product : ${products}" th:href="@{/products/{id}(id=${product.id})}">
+            <img th:src="@{${product.imageUrl}}" alt="商品图">
+            <div class="card-body">
+                <h3 th:text="${product.name}"></h3>
+                <p class="muted" th:text="${product.category + ' / ' + product.merchantName}"></p>
+                <p th:text="${product.description}"></p>
+                <p class="price" th:text="'￥' + ${product.price}"></p>
+            </div>
+        </a>
+    </section>
+</main>
+</body>
+</html>

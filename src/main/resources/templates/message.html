@@ -1,0 +1,7 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>提示</title><link rel="stylesheet" th:href="@{/css/app.css}"></head>
+<body>
+<header class="topbar"><div class="topbar-left"><a class="button home-button" th:href="@{/}">返回首页</a><span class="brand-text">系统提示</span></div><nav class="topbar-actions"><span class="account-badge" th:if="${loginUser != null}" th:text="${loginUser.displayName + ' / ' + loginUser.role}"></span></nav></header>
+<main class="page"><section class="panel"><h1>系统提示</h1><p th:text="${message}">提示信息</p><a class="button" th:href="@{/}">返回首页</a></section></main>
+</body></html>

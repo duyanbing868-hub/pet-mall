@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>登录 - 宠物商城</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="auth-page">
+<header class="topbar"><div class="topbar-left"><a class="button home-button" th:href="@{/}">返回首页</a></div></header>
+<main class="auth-shell">
+    <section class="panel auth-card">
+        <h1>账号登录</h1>
+        <div class="alert success" th:if="${success}" th:text="${success}"></div>
+        <div class="alert error" th:if="${error}" th:text="${error}"></div>
+        <form th:action="@{/login}" method="post" class="auth-form">
+            <label class="form-row">用户名<input name="username" required></label>
+            <label class="form-row">密码<input name="password" type="password" required></label>
+            <button type="submit">登录</button>
+        </form>
+        <p class="muted">初始账号：admin1/admin1，user1/user1。示例商家：seller1/seller1。</p>
+        <div class="auth-switch"><a class="button secondary" th:href="@{/register}">注册新账号</a><a class="button" th:href="@{/}">浏览商品</a></div>
+    </section>
+</main>
+</body>
+</html>

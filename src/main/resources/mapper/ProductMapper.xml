@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.petmall.mapper.ProductMapper">
+    <resultMap id="ProductMap" type="com.example.petmall.model.Product">
+        <id property="id" column="id"/>
+        <result property="merchantId" column="merchant_id"/>
+        <result property="merchantName" column="merchant_name"/>
+        <result property="name" column="name"/>
+        <result property="category" column="category"/>
+        <result property="price" column="price"/>
+        <result property="stock" column="stock"/>
+        <result property="imageUrl" column="image_url"/>
+        <result property="description" column="description"/>
+        <result property="status" column="status"/>
+        <result property="returnReason" column="return_reason"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <sql id="productColumns">
+        p.id, p.merchant_id, m.display_name as merchant_name, p.name, p.category,
+        p.price, p.stock, p.image_url, p.description, p.status, p.return_reason,
+        p.created_at, p.updated_at
+    </sql>
+
+    <select id="findById" resultMap="ProductMap">
+        select <include refid="productColumns"/>
+        from products p
+        join merchant_accounts m on m.id = p.merchant_id
+        where p.id = #{id}
+    </select>
+
+    <select id="listOnSale" resultMap="ProductMap">
+        select <include refid="productColumns"/>
+        from products p
+        join merchant_accounts m on m.id = p.merchant_id
+        <where>
+            p.status = 'ON_SALE'
+            and p.stock > 0
+            <if test="category != null and category != ''">
+                and p.category = #{category}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                and (p.name like concat('%', #{keyword}, '%') or p.description like concat('%', #{keyword}, '%'))
+            </if>
+        </where>
+        order by p.created_at desc
+    </select>
+
+    <select id="listByMerchant" resultMap="ProductMap">
+        select <include refid="productColumns"/>
+        from products p
+        join merchant_accounts m on m.id = p.merchant_id
+        where p.merchant_id = #{merchantId}
+        order by p.created_at desc
+    </select>
+
+    <select id="listAllForAdmin" resultMap="ProductMap">
+        select <include refid="productColumns"/>
+        from products p
+        join merchant_accounts m on m.id = p.merchant_id
+        order by p.created_at desc
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        insert into products(merchant_id, name, category, price, stock, image_url, description, status)
+        values(#{merchantId}, #{name}, #{category}, #{price}, #{stock}, #{imageUrl}, #{description}, 'ON_SALE')
+    </insert>
+
+    <update id="updateByMerchant">
+        update products
+        set name = #{name}, category = #{category}, price = #{price}, stock = #{stock},
+            image_url = #{imageUrl}, description = #{description}, updated_at = current_timestamp
+        where id = #{id} and merchant_id = #{merchantId} and status != 'RETURNED'
+    </update>
+
+    <update id="updateStatus">
+        update products
+        set status = #{status}, return_reason = #{returnReason}, updated_at = current_timestamp
+        where id = #{id}
+    </update>
+
+    <update id="updateMerchantStatus">
+        update products
+        set status = #{status}, updated_at = current_timestamp
+        where id = #{id} and merchant_id = #{merchantId} and status != 'RETURNED'
+    </update>
+
+    <update id="decreaseStock">
+        update products set stock = stock - #{quantity}
+        where id = #{id} and stock >= #{quantity} and status = 'ON_SALE'
+    </update>
+</mapper>

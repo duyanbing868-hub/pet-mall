@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="420" viewBox="0 0 640 420" role="img" aria-label="pet product">
+  <rect width="640" height="420" fill="#f6f2ea"/>
+  <circle cx="208" cy="178" r="54" fill="#5d8f7b"/>
+  <circle cx="432" cy="178" r="54" fill="#d9875f"/>
+  <path d="M168 254c38 42 266 42 304 0 30 64-18 104-152 104S138 318 168 254z" fill="#27323a"/>
+  <circle cx="260" cy="206" r="14" fill="#27323a"/>
+  <circle cx="380" cy="206" r="14" fill="#27323a"/>
+  <path d="M304 238c12 10 20 10 32 0" stroke="#f6f2ea" stroke-width="12" stroke-linecap="round" fill="none"/>
+</svg>

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>账号管理</title><link rel="stylesheet" th:href="@{/css/app.css}"></head>
+<body>
+<header class="topbar"><div class="topbar-left"><a class="button home-button" th:href="@{/}">返回首页</a><a class="button secondary" th:href="@{/admin}">返回后台</a><span class="brand-text">账号管理</span></div><nav class="topbar-actions"><span class="account-badge" th:if="${loginUser != null}" th:text="${loginUser.displayName + ' / ' + loginUser.role}"></span></nav></header>
+<main class="page">
+    <h1>账号管理</h1>
+    <section class="panel">
+        <h2>普通用户账号</h2>
+        <table>
+            <thead><tr><th>用户名</th><th>账号状态</th><th>操作</th></tr></thead>
+            <tbody>
+            <tr th:each="account : ${accounts}" th:if="${account.role == 'CUSTOMER'}">
+                <td th:text="${account.username + ' / ' + account.displayName}"></td>
+                <td th:text="${account.status}"></td>
+                <td>
+                    <form th:action="@{/admin/accounts/status}" method="post" class="toolbar">
+                        <input type="hidden" name="id" th:value="${account.id}">
+                        <input type="hidden" name="role" th:value="${account.role}">
+                        <button name="status" value="ACTIVE" type="submit">启用</button>
+                        <button class="danger" name="status" value="DISABLED" type="submit">禁用</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+    <section class="panel">
+        <h2>商家账号</h2>
+        <table>
+            <thead><tr><th>用户名</th><th>账号状态</th><th>审核状态</th><th>操作</th></tr></thead>
+            <tbody>
+            <tr th:each="account : ${accounts}" th:if="${account.role == 'MERCHANT'}">
+                <td th:text="${account.username + ' / ' + account.displayName}"></td>
+                <td th:text="${account.status}"></td>
+                <td th:text="${account.merchantReviewStatus}"></td>
+                <td>
+                    <form th:action="@{/admin/accounts/status}" method="post" class="toolbar">
+                        <input type="hidden" name="id" th:value="${account.id}">
+                        <input type="hidden" name="role" th:value="${account.role}">
+                        <button name="status" value="ACTIVE" type="submit">启用</button>
+                        <button class="danger" name="status" value="DISABLED" type="submit">禁用</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+</body></html>

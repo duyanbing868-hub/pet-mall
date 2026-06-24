@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>商家申请审批</title><link rel="stylesheet" th:href="@{/css/app.css}"></head>
+<body>
+<header class="topbar"><div class="topbar-left"><a class="button home-button" th:href="@{/}">返回首页</a><a class="button secondary" th:href="@{/admin}">返回后台</a><span class="brand-text">商家申请审批</span></div><nav class="topbar-actions"><span class="account-badge" th:if="${loginUser != null}" th:text="${loginUser.displayName + ' / ' + loginUser.role}"></span></nav></header>
+<main class="page">
+    <h1>商家申请审批</h1>
+    <div class="alert success" th:if="${success}" th:text="${success}"></div>
+    <section class="panel">
+        <table>
+            <thead><tr><th>账号</th><th>店铺</th><th>申请说明</th><th>状态</th><th>处理</th></tr></thead>
+            <tbody>
+            <tr th:each="app : ${applications}">
+                <td th:text="${app.username + ' / ' + app.displayName}"></td>
+                <td th:text="${app.shopName}"></td>
+                <td th:text="${app.reason}"></td>
+                <td th:text="${app.status}"></td>
+                <td>
+                    <form th:action="@{/admin/applications/review}" method="post" class="toolbar" th:if="${app.status == 'PENDING'}">
+                        <input type="hidden" name="id" th:value="${app.id}">
+                        <input name="comment" placeholder="审批意见">
+                        <button name="status" value="APPROVED" type="submit">通过</button>
+                        <button class="danger" name="status" value="REJECTED" type="submit">拒绝</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+</body></html>

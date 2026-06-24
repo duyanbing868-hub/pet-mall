@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>所有商家商品</title><link rel="stylesheet" th:href="@{/css/app.css}"></head>
+<body>
+<header class="topbar"><div class="topbar-left"><a class="button home-button" th:href="@{/}">返回首页</a><a class="button secondary" th:href="@{/admin}">返回后台</a><span class="brand-text">所有商家商品</span></div><nav class="topbar-actions"><span class="account-badge" th:if="${loginUser != null}" th:text="${loginUser.displayName + ' / ' + loginUser.role}"></span></nav></header>
+<main class="page">
+    <h1>所有商家商品</h1>
+    <div class="alert success" th:if="${success}" th:text="${success}"></div>
+    <section class="panel">
+        <table>
+            <thead><tr><th>商品</th><th>商家</th><th>价格</th><th>库存</th><th>状态</th><th>操作</th></tr></thead>
+            <tbody>
+            <tr th:each="product : ${products}">
+                <td th:text="${product.name}"></td>
+                <td th:text="${product.merchantName}"></td>
+                <td th:text="'￥' + ${product.price}"></td>
+                <td th:text="${product.stock}"></td>
+                <td th:text="${product.status}"></td>
+                <td>
+                    <form th:action="@{/admin/products/return}" method="post" class="toolbar" th:if="${product.status != 'RETURNED'}">
+                        <input type="hidden" name="id" th:value="${product.id}">
+                        <input name="reason" placeholder="打回原因">
+                        <button class="warning" type="submit">打回商品</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+</body></html>

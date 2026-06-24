@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.petmall.mapper.CartMapper">
+    <resultMap id="CartItemViewMap" type="com.example.petmall.model.CartItemView">
+        <id property="cartId" column="cart_id"/>
+        <result property="productId" column="product_id"/>
+        <result property="productName" column="product_name"/>
+        <result property="imageUrl" column="image_url"/>
+        <result property="price" column="price"/>
+        <result property="quantity" column="quantity"/>
+        <result property="subtotal" column="subtotal"/>
+    </resultMap>
+
+    <select id="listByUser" resultMap="CartItemViewMap">
+        select c.id as cart_id, c.product_id, p.name as product_name, p.image_url,
+               p.price, c.quantity, p.price * c.quantity as subtotal
+        from cart_items c
+        join products p on p.id = c.product_id
+        where c.customer_id = #{userId} and p.status = 'ON_SALE'
+        order by c.created_at desc
+    </select>
+
+    <insert id="insertOrIncrease">
+        insert into cart_items(customer_id, product_id, quantity)
+        values(#{userId}, #{productId}, #{quantity})
+        on duplicate key update quantity = quantity + values(quantity)
+    </insert>
+
+    <update id="setQuantity">
+        update cart_items set quantity = #{quantity}
+        where customer_id = #{userId} and product_id = #{productId}
+    </update>
+
+    <delete id="deleteItem">
+        delete from cart_items where customer_id = #{userId} and product_id = #{productId}
+    </delete>
+
+    <delete id="clear">
+        delete from cart_items where customer_id = #{userId}
+    </delete>
+</mapper>

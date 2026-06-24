@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.petmall.mapper.OrderMapper">
+    <resultMap id="OrderViewMap" type="com.example.petmall.model.OrderView">
+        <id property="id" column="id"/>
+        <result property="customerId" column="customer_id"/>
+        <result property="customerName" column="customer_name"/>
+        <result property="productId" column="product_id"/>
+        <result property="productName" column="product_name"/>
+        <result property="merchantId" column="merchant_id"/>
+        <result property="merchantName" column="merchant_name"/>
+        <result property="unitPrice" column="unit_price"/>
+        <result property="quantity" column="quantity"/>
+        <result property="totalAmount" column="total_amount"/>
+        <result property="deliveryAddress" column="delivery_address"/>
+        <result property="status" column="status"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="shippedAt" column="shipped_at"/>
+    </resultMap>
+
+    <sql id="orderColumns">
+        o.id, o.customer_id, cu.display_name as customer_name, o.product_id, p.name as product_name,
+        o.merchant_id, mu.display_name as merchant_name, o.unit_price, o.quantity, o.total_amount,
+        o.delivery_address, o.status, o.created_at, o.shipped_at
+    </sql>
+
+    <insert id="insert">
+        insert into product_orders(customer_id, product_id, merchant_id, unit_price, quantity, total_amount, delivery_address, status)
+        values(#{customerId}, #{productId}, #{merchantId}, #{unitPrice}, #{quantity}, #{totalAmount}, #{deliveryAddress}, 'CREATED')
+    </insert>
+
+    <select id="findById" resultMap="OrderViewMap">
+        select <include refid="orderColumns"/>
+        from product_orders o
+        join products p on p.id = o.product_id
+        join customer_accounts cu on cu.id = o.customer_id
+        join merchant_accounts mu on mu.id = o.merchant_id
+        where o.id = #{id}
+    </select>
+
+    <select id="listByCustomer" resultMap="OrderViewMap">
+        select <include refid="orderColumns"/>
+        from product_orders o
+        join products p on p.id = o.product_id
+        join customer_accounts cu on cu.id = o.customer_id
+        join merchant_accounts mu on mu.id = o.merchant_id
+        where o.customer_id = #{customerId}
+        order by o.created_at desc
+    </select>
+
+    <select id="listByMerchant" resultMap="OrderViewMap">
+        select <include refid="orderColumns"/>
+        from product_orders o
+        join products p on p.id = o.product_id
+        join customer_accounts cu on cu.id = o.customer_id
+        join merchant_accounts mu on mu.id = o.merchant_id
+        where o.merchant_id = #{merchantId}
+        order by o.created_at desc
+    </select>
+
+    <update id="cancelByCustomer">
+        update product_orders
+        set status = 'CANCELLED'
+        where id = #{id} and customer_id = #{customerId} and status = 'CREATED'
+    </update>
+
+    <update id="shipByMerchant">
+        update product_orders
+        set status = 'SHIPPED', shipped_at = current_timestamp
+        where id = #{id} and merchant_id = #{merchantId} and status = 'CREATED'
+    </update>
+</mapper>

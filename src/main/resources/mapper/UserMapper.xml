@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.petmall.mapper.UserMapper">
+    <resultMap id="UserMap" type="com.example.petmall.model.User">
+        <id property="id" column="id"/>
+        <result property="username" column="username"/>
+        <result property="passwordHash" column="password_hash"/>
+        <result property="passwordSalt" column="password_salt"/>
+        <result property="role" column="role"/>
+        <result property="displayName" column="display_name"/>
+        <result property="phone" column="phone"/>
+        <result property="status" column="status"/>
+        <result property="merchantReviewStatus" column="merchant_review_status"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <select id="findById" resultMap="UserMap">
+        select * from (
+            select id, username, password_hash, password_salt, 'ADMIN' as role, display_name, phone, status,
+                   'NONE' as merchant_review_status, created_at
+            from admin_accounts
+            union all
+            select id, username, password_hash, password_salt, 'CUSTOMER' as role, display_name, phone, status,
+                   'NONE' as merchant_review_status, created_at
+            from customer_accounts
+            union all
+            select id, username, password_hash, password_salt, 'MERCHANT' as role, display_name, phone, status,
+                   merchant_review_status, created_at
+            from merchant_accounts
+        ) accounts
+        where id = #{id}
+        limit 1
+    </select>
+
+    <select id="findByUsername" resultMap="UserMap">
+        select * from (
+            select id, username, password_hash, password_salt, 'ADMIN' as role, display_name, phone, status,
+                   'NONE' as merchant_review_status, created_at
+            from admin_accounts where username = #{username}
+            union all
+            select id, username, password_hash, password_salt, 'CUSTOMER' as role, display_name, phone, status,
+                   'NONE' as merchant_review_status, created_at
+            from customer_accounts where username = #{username}
+            union all
+            select id, username, password_hash, password_salt, 'MERCHANT' as role, display_name, phone, status,
+                   merchant_review_status, created_at
+            from merchant_accounts where username = #{username}
+        ) accounts
+        limit 1
+    </select>
+
+    <select id="listManageableUsers" resultMap="UserMap">
+        select * from (
+            select id, username, password_hash, password_salt, 'CUSTOMER' as role, display_name, phone, status,
+                   'NONE' as merchant_review_status, created_at
+            from customer_accounts
+            union all
+            select id, username, password_hash, password_salt, 'MERCHANT' as role, display_name, phone, status,
+                   merchant_review_status, created_at
+            from merchant_accounts
+        ) accounts
+        order by created_at desc
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        <choose>
+            <when test="role == 'MERCHANT'">
+                insert into merchant_accounts(username, password_hash, password_salt, display_name, phone, status, merchant_review_status)
+                values(#{username}, #{passwordHash}, #{passwordSalt}, #{displayName}, #{phone}, #{status}, #{merchantReviewStatus})
+            </when>
+            <when test="role == 'ADMIN'">
+                insert into admin_accounts(username, password_hash, password_salt, display_name, phone, status)
+                values(#{username}, #{passwordHash}, #{passwordSalt}, #{displayName}, #{phone}, #{status})
+            </when>
+            <otherwise>
+                insert into customer_accounts(username, password_hash, password_salt, display_name, phone, status)
+                values(#{username}, #{passwordHash}, #{passwordSalt}, #{displayName}, #{phone}, #{status})
+            </otherwise>
+        </choose>
+    </insert>
+
+    <update id="updateStatus">
+        <choose>
+            <when test="role == 'CUSTOMER'">
+                update customer_accounts set status = #{status} where id = #{id}
+            </when>
+            <when test="role == 'MERCHANT'">
+                update merchant_accounts set status = #{status} where id = #{id}
+            </when>
+        </choose>
+    </update>
+
+    <update id="updateMerchantReviewStatus">
+        update merchant_accounts
+        set merchant_review_status = #{reviewStatus}
+        where id = #{id}
+    </update>
+</mapper>
