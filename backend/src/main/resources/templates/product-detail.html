@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="${product == null ? '商品不存在' : product.name}">商品详情</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<header class="topbar">
+    <div class="topbar-left">
+        <a class="button home-button" th:href="@{/}">返回首页</a>
+        <span class="brand-text">商品详情</span>
+    </div>
+    <nav class="topbar-actions">
+        <span class="account-badge" th:if="${loginUser != null}" th:text="${loginUser.displayName + ' / ' + loginUser.role}"></span>
+        <a th:href="@{/cart}" th:if="${loginUser != null and loginUser.customer}">购物车</a>
+        <a th:href="@{/merchant}" th:if="${loginUser != null and loginUser.merchant}">商家后台</a>
+        <a th:href="@{/admin}" th:if="${loginUser != null and loginUser.admin}">管理员后台</a>
+    </nav>
+</header>
+<main class="page">
+    <div class="alert success" th:if="${success}" th:text="${success}"></div>
+    <div class="alert error" th:if="${error}" th:text="${error}"></div>
+    <section class="panel" th:if="${product == null}">
+        <h1>商品不存在</h1>
+        <a class="button" th:href="@{/}">返回首页</a>
+    </section>
+    <section class="detail" th:if="${product != null}">
+        <img th:src="@{${product.imageUrl}}" alt="商品图">
+        <div>
+            <h1 th:text="${product.name}"></h1>
+            <p class="muted" th:text="${product.category + ' / 商家：' + product.merchantName}"></p>
+            <p class="price" th:text="'￥' + ${product.price}"></p>
+            <p th:text="${product.description}"></p>
+            <p>库存：<span th:text="${product.stock}"></span></p>
+            <form th:action="@{/cart/add}" method="post" th:if="${loginUser != null and loginUser.customer}">
+                <input type="hidden" name="productId" th:value="${product.id}">
+                <label class="form-row">数量</label>
+                <div class="qty-control">
+                    <button type="button" class="qty-btn" data-step="-1">−</button>
+                    <input class="qty-input" name="quantity" type="number" min="1" value="1">
+                    <button type="button" class="qty-btn" data-step="1">＋</button>
+                </div>
+                <button type="submit">加入购物车</button>
+            </form>
+            <p class="muted" th:if="${loginUser == null}">登录普通用户账号后可加入购物车。</p>
+            <p class="muted" th:if="${loginUser != null and !loginUser.customer}">商家和管理员账号不能购物。</p>
+        </div>
+    </section>
+    <section class="recommend-strip" th:if="${recommendations != null and !recommendations.isEmpty()}">
+        <div class="section-title">
+            <h2>相关推荐</h2>
+            <span class="muted">根据用户画像和平台热度生成</span>
+        </div>
+        <div class="mini-grid">
+            <a class="mini-product" th:each="item : ${recommendations}" th:href="@{/products/{id}(id=${item.id})}">
+                <img th:src="@{${item.imageUrl}}" alt="推荐商品">
+                <div>
+                    <strong th:text="${item.name}"></strong>
+                    <span th:text="${item.category}"></span>
+                    <small th:if="${item.recommendReason != null}" th:text="${item.strategyName + ' · ' + item.recommendReason}"></small>
+                </div>
+            </a>
+        </div>
+    </section>
+</main>
+<script th:src="@{/js/analytics.js}"></script>
+<script th:if="${loginUser != null and loginUser.customer}" th:src="@{/js/chat-widget.js}"></script>
+<script th:if="${loginUser != null and loginUser.merchant}" th:src="@{/js/chat-widget.js}"></script>
+<script>
+    document.querySelectorAll('.qty-control').forEach(control => {
+        const input = control.querySelector('.qty-input');
+        control.querySelectorAll('.qty-btn').forEach(button => {
+            button.addEventListener('click', () => {
+                const next = Math.max(1, Number(input.value || 1) + Number(button.dataset.step));
+                input.value = next;
+            });
+        });
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.petmall.mapper.AiConfigMapper">
+    <resultMap id="AiConfigMap" type="com.example.petmall.model.AiConfig">
+        <id property="id" column="id"/>
+        <result property="configKey" column="config_key"/>
+        <result property="configValue" column="config_value"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <select id="findByKey" resultMap="AiConfigMap">
+        select id, config_key, config_value, created_at, updated_at
+        from ai_configs
+        where config_key = #{configKey}
+        limit 1
+    </select>
+
+    <select id="listAll" resultMap="AiConfigMap">
+        select id, config_key, config_value, created_at, updated_at
+        from ai_configs
+        order by id
+    </select>
+
+    <insert id="upsert">
+        insert into ai_configs(config_key, config_value)
+        values(#{configKey}, #{configValue})
+        on duplicate key update config_value = #{configValue}, updated_at = current_timestamp
+    </insert>
+</mapper>

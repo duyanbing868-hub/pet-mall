@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>宠物商城前后端分离版</title>
+    <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<div class="app-shell">
+    <aside class="sidebar">
+        <div class="brand">
+            <strong>Pet Mall</strong>
+            <span>前后端分离版</span>
+        </div>
+        <nav class="nav">
+            <button data-view="store" class="active">商城</button>
+            <button data-view="cart">购物车</button>
+            <button data-view="orders">我的订单</button>
+            <button data-view="merchant">商家中心</button>
+            <button data-view="admin">管理员</button>
+            <button data-view="analytics">运营看板</button>
+            <button data-view="ai">AI 客服配置</button>
+        </nav>
+        <div class="account-panel">
+            <div id="accountText">未登录</div>
+            <button id="logoutBtn" class="ghost" hidden>退出登录</button>
+        </div>
+    </aside>
+
+    <main class="workspace">
+        <header class="topbar">
+            <div>
+                <h1 id="pageTitle">商城</h1>
+                <p id="pageHint">独立前端页面通过 REST API 获取商品、订单、画像、推荐和智能客服数据。</p>
+            </div>
+            <div class="quick-login">
+                <button data-login="user1:user1">用户登录</button>
+                <button data-login="seller1:seller1">商家登录</button>
+                <button data-login="admin1:admin1">管理员登录</button>
+            </div>
+        </header>
+
+        <section id="message" class="message" hidden></section>
+
+        <section id="authCard" class="panel auth-grid">
+            <form id="loginForm">
+                <h2>登录</h2>
+                <label>用户名<input name="username" value="user1"></label>
+                <label>密码<input name="password" type="password" value="user1"></label>
+                <button type="submit">登录</button>
+            </form>
+            <form id="registerForm">
+                <h2>注册</h2>
+                <label>用户名<input name="username"></label>
+                <label>密码<input name="password" type="password"></label>
+                <label>显示名<input name="displayName"></label>
+                <label>手机<input name="phone"></label>
+                <label>角色
+                    <select name="role">
+                        <option value="CUSTOMER">普通用户</option>
+                        <option value="MERCHANT">商家</option>
+                    </select>
+                </label>
+                <label>店铺名称<input name="shopName"></label>
+                <label class="wide">申请说明<textarea name="reason"></textarea></label>
+                <button type="submit">注册</button>
+            </form>
+        </section>
+
+        <section id="view"></section>
+    </main>
+</div>
+
+<button id="chatToggle" class="chat-toggle" type="button">智能客服</button>
+<section id="chatPanel" class="chat-panel" hidden>
+    <header><strong>宠物商城智能客服</strong><button id="chatClose" type="button">×</button></header>
+    <div id="chatMessages" class="chat-messages"></div>
+    <div class="chat-suggestions">
+        <button type="button">猫砂怎么选？</button>
+        <button type="button">订单可以取消吗？</button>
+        <button type="button">商家怎么上架商品？</button>
+    </div>
+    <form id="chatForm" class="chat-input">
+        <input name="message" autocomplete="off" placeholder="输入问题">
+        <button type="submit">发送</button>
+    </form>
+</section>
+
+<script src="./app.js"></script>
+</body>
+</html>

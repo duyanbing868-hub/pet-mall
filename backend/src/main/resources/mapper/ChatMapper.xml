@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.petmall.mapper.ChatMapper">
+    <resultMap id="SessionMap" type="com.example.petmall.model.ChatSession">
+        <id property="id" column="id"/>
+        <result property="userRole" column="user_role"/>
+        <result property="userId" column="user_id"/>
+        <result property="userName" column="user_name"/>
+        <result property="title" column="title"/>
+        <result property="messageCount" column="message_count"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <resultMap id="MessageMap" type="com.example.petmall.model.ChatMessage">
+        <id property="id" column="id"/>
+        <result property="sessionId" column="session_id"/>
+        <result property="role" column="role"/>
+        <result property="content" column="content"/>
+        <result property="meta" column="meta"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <resultMap id="KnowledgeMap" type="com.example.petmall.model.ChatKnowledge">
+        <id property="id" column="id"/>
+        <result property="title" column="title"/>
+        <result property="category" column="category"/>
+        <result property="content" column="content"/>
+        <result property="enabled" column="enabled"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <insert id="insertSession" useGeneratedKeys="true" keyProperty="id">
+        insert into chat_sessions(user_role, user_id, title)
+        values(#{userRole}, #{userId}, #{title})
+    </insert>
+
+    <select id="findSession" resultMap="SessionMap">
+        select s.id, s.user_role, s.user_id,
+               case when s.user_role = 'CUSTOMER' then c.display_name else m.display_name end as user_name,
+               s.title, s.created_at, s.updated_at,
+               (select count(*) from chat_messages cm where cm.session_id = s.id) as message_count
+        from chat_sessions s
+        left join customer_accounts c on c.id = s.user_id and s.user_role = 'CUSTOMER'
+        left join merchant_accounts m on m.id = s.user_id and s.user_role = 'MERCHANT'
+        where s.id = #{id}
+    </select>
+
+    <select id="findLatestSession" resultMap="SessionMap">
+        select s.id, s.user_role, s.user_id,
+               case when s.user_role = 'CUSTOMER' then c.display_name else m.display_name end as user_name,
+               s.title, s.created_at, s.updated_at,
+               (select count(*) from chat_messages cm where cm.session_id = s.id) as message_count
+        from chat_sessions s
+        left join customer_accounts c on c.id = s.user_id and s.user_role = 'CUSTOMER'
+        left join merchant_accounts m on m.id = s.user_id and s.user_role = 'MERCHANT'
+        where s.user_role = #{userRole} and s.user_id = #{userId}
+        order by s.updated_at desc
+        limit 1
+    </select>
+
+    <update id="updateSessionTitle">
+        update chat_sessions set title = #{title}, updated_at = current_timestamp where id = #{id}
+    </update>
+
+    <update id="touchSession">
+        update chat_sessions set updated_at = current_timestamp where id = #{id}
+    </update>
+
+    <insert id="insertMessage" useGeneratedKeys="true" keyProperty="id">
+        insert into chat_messages(session_id, role, content, meta)
+        values(#{sessionId}, #{role}, #{content}, #{meta})
+    </insert>
+
+    <select id="listMessages" resultMap="MessageMap">
+        select id, session_id, role, content, meta, created_at
+        from chat_messages
+        where session_id = #{sessionId}
+        order by created_at desc
+        limit #{limit}
+    </select>
+
+    <select id="listSessionsForAdmin" resultMap="SessionMap">
+        select s.id, s.user_role, s.user_id,
+               case when s.user_role = 'CUSTOMER' then c.display_name else m.display_name end as user_name,
+               s.title, s.created_at, s.updated_at,
+               count(cm.id) as message_count
+        from chat_sessions s
+        left join customer_accounts c on c.id = s.user_id and s.user_role = 'CUSTOMER'
+        left join merchant_accounts m on m.id = s.user_id and s.user_role = 'MERCHANT'
+        left join chat_messages cm on cm.session_id = s.id
+        group by s.id, s.user_role, s.user_id, c.display_name, m.display_name, s.title, s.created_at, s.updated_at
+        order by s.updated_at desc
+        limit #{limit}
+    </select>
+
+    <select id="countSessions" resultType="int">
+        select count(*) from chat_sessions
+    </select>
+
+    <select id="countMessages" resultType="int">
+        select count(*) from chat_messages
+    </select>
+
+    <select id="searchKnowledge" resultMap="KnowledgeMap">
+        select id, title, category, content, enabled, created_at, updated_at
+        from chat_knowledge
+        where enabled = 1
+          and (title like concat('%', #{keyword}, '%')
+               or content like concat('%', #{keyword}, '%')
+               or category like concat('%', #{keyword}, '%'))
+        order by updated_at desc
+        limit #{limit}
+    </select>
+
+    <select id="listKnowledge" resultMap="KnowledgeMap">
+        select id, title, category, content, enabled, created_at, updated_at
+        from chat_knowledge
+        where enabled = 1
+        order by id
+    </select>
+
+    <select id="listKnowledgeForAdmin" resultMap="KnowledgeMap">
+        select id, title, category, content, enabled, created_at, updated_at
+        from chat_knowledge
+        order by enabled desc, updated_at desc, id desc
+    </select>
+
+    <insert id="insertKnowledge" useGeneratedKeys="true" keyProperty="id">
+        insert into chat_knowledge(title, category, content, enabled)
+        values(#{title}, #{category}, #{content}, #{enabled})
+    </insert>
+
+    <update id="updateKnowledge">
+        update chat_knowledge
+        set title = #{title},
+            category = #{category},
+            content = #{content},
+            enabled = #{enabled},
+            updated_at = current_timestamp
+        where id = #{id}
+    </update>
+
+    <update id="disableKnowledge">
+        update chat_knowledge
+        set enabled = 0,
+            updated_at = current_timestamp
+        where id = #{id}
+    </update>
+</mapper>

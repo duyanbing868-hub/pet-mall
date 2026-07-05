@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>购物车</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<header class="topbar">
+    <div class="topbar-left">
+        <a class="button home-button" th:href="@{/}">返回首页</a>
+        <span class="brand-text">购物车</span>
+    </div>
+    <nav class="topbar-actions">
+        <span class="account-badge" th:if="${loginUser != null}" th:text="${loginUser.displayName + ' / ' + loginUser.role}"></span>
+        <a th:href="@{/orders}">我的订单</a>
+    </nav>
+</header>
+<main class="page">
+    <h1>购物车</h1>
+    <div class="alert success" th:if="${success}" th:text="${success}"></div>
+    <div class="alert error" th:if="${error}" th:text="${error}"></div>
+    <section class="panel">
+        <table>
+            <thead><tr><th class="select-cell"><input id="selectAll" type="checkbox" aria-label="全选"></th><th>商品</th><th>单价</th><th>数量</th><th>小计</th><th>操作</th></tr></thead>
+            <tbody>
+            <tr th:each="item : ${items}">
+                <td class="select-cell"><input class="cart-select" type="checkbox" name="selectedCartIds" th:value="${item.cartId}" th:attr="data-subtotal=${item.subtotal}" form="checkoutForm" aria-label="选择商品"></td>
+                <td><a th:href="@{/products/{id}(id=${item.productId})}" th:text="${item.productName}"></a></td>
+                <td th:text="'￥' + ${item.price}"></td>
+                <td>
+                    <form th:action="@{/cart/update}" method="post" class="toolbar qty-form">
+                        <input type="hidden" name="productId" th:value="${item.productId}">
+                        <div class="qty-control small">
+                            <button type="button" class="qty-btn" data-step="-1">−</button>
+                            <input class="qty-input" name="quantity" type="number" min="0" th:value="${item.quantity}">
+                            <button type="button" class="qty-btn" data-step="1">＋</button>
+                        </div>
+                        <button type="submit">更新</button>
+                    </form>
+                </td>
+                <td th:text="'￥' + ${item.subtotal}"></td>
+                <td>
+                    <form th:action="@{/cart/remove}" method="post">
+                        <input type="hidden" name="productId" th:value="${item.productId}">
+                        <button class="danger" type="submit">删除</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+        <p class="muted" th:if="${#lists.isEmpty(items)}">购物车为空。</p>
+        <div class="checkout-actions" th:if="${!#lists.isEmpty(items)}">
+            <strong>已选合计：￥<span id="selectedTotal">0.00</span></strong>
+            <button id="showCheckout" type="button">结算</button>
+            <form th:action="@{/cart/clear}" method="post" th:if="${!#lists.isEmpty(items)}"><button class="secondary" type="submit">清空购物车</button></form>
+        </div>
+    </section>
+</main>
+<div id="checkoutModal" class="modal-overlay is-hidden" th:if="${!#lists.isEmpty(items)}">
+    <form id="checkoutForm" class="modal-card checkout-form" th:action="@{/cart/checkout}" method="post" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle">
+        <div class="modal-header">
+            <h2 id="checkoutTitle">填写收货地址</h2>
+            <button id="closeCheckout" class="icon-close" type="button" aria-label="关闭">×</button>
+        </div>
+        <div class="address-grid">
+            <label class="form-row">省
+                <select id="provinceSelect" name="province" required></select>
+            </label>
+            <label class="form-row">市
+                <select id="citySelect" name="city" required></select>
+            </label>
+            <label class="form-row">县/区
+                <select id="countySelect" name="county" required></select>
+            </label>
+            <label class="form-row full">详细地址
+                <textarea name="detailAddress" maxlength="120" placeholder="请输入街道、门牌号等详细地址" required></textarea>
+            </label>
+        </div>
+        <div class="checkout-confirm">
+            <button id="cancelCheckout" class="secondary" type="button">取消</button>
+            <button type="submit">确认结算</button>
+        </div>
+    </form>
+</div>
+<script>
+    document.querySelectorAll('.qty-control').forEach(control => {
+        const input = control.querySelector('.qty-input');
+        control.querySelectorAll('.qty-btn').forEach(button => {
+            button.addEventListener('click', () => {
+                const min = Number(input.min || 0);
+                input.value = Math.max(min, Number(input.value || min) + Number(button.dataset.step));
+            });
+        });
+    });
+
+    const regionData = {
+        '浙江省': {
+            '杭州市': ['上城区', '拱墅区', '西湖区', '滨江区', '萧山区', '余杭区'],
+            '宁波市': ['海曙区', '江北区', '北仑区', '鄞州区', '慈溪市', '余姚市'],
+            '温州市': ['鹿城区', '龙湾区', '瓯海区', '瑞安市', '乐清市']
+        },
+        '江苏省': {
+            '南京市': ['玄武区', '秦淮区', '建邺区', '鼓楼区', '浦口区'],
+            '苏州市': ['姑苏区', '吴中区', '相城区', '昆山市', '常熟市'],
+            '无锡市': ['梁溪区', '锡山区', '惠山区', '滨湖区', '江阴市']
+        },
+        '上海市': {
+            '上海市': ['黄浦区', '徐汇区', '长宁区', '静安区', '浦东新区', '闵行区']
+        },
+        '北京市': {
+            '北京市': ['东城区', '西城区', '朝阳区', '海淀区', '丰台区', '通州区']
+        },
+        '广东省': {
+            '广州市': ['越秀区', '海珠区', '天河区', '白云区', '番禺区'],
+            '深圳市': ['福田区', '罗湖区', '南山区', '宝安区', '龙岗区'],
+            '佛山市': ['禅城区', '南海区', '顺德区', '三水区']
+        }
+    };
+
+    const selectedTotal = document.getElementById('selectedTotal');
+    const selectAll = document.getElementById('selectAll');
+    const itemChecks = Array.from(document.querySelectorAll('.cart-select'));
+    const checkoutForm = document.getElementById('checkoutForm');
+    const checkoutModal = document.getElementById('checkoutModal');
+    const showCheckout = document.getElementById('showCheckout');
+    const closeCheckout = document.getElementById('closeCheckout');
+    const cancelCheckout = document.getElementById('cancelCheckout');
+    const provinceSelect = document.getElementById('provinceSelect');
+    const citySelect = document.getElementById('citySelect');
+    const countySelect = document.getElementById('countySelect');
+
+    function fillSelect(select, values, placeholder) {
+        select.innerHTML = '';
+        const option = document.createElement('option');
+        option.value = '';
+        option.textContent = placeholder;
+        select.appendChild(option);
+        values.forEach(value => {
+            const item = document.createElement('option');
+            item.value = value;
+            item.textContent = value;
+            select.appendChild(item);
+        });
+    }
+
+    function updateCities() {
+        const province = provinceSelect.value;
+        const cities = province ? Object.keys(regionData[province]) : [];
+        fillSelect(citySelect, cities, '请选择市');
+        fillSelect(countySelect, [], '请选择县/区');
+    }
+
+    function updateCounties() {
+        const province = provinceSelect.value;
+        const city = citySelect.value;
+        const counties = province && city ? regionData[province][city] : [];
+        fillSelect(countySelect, counties, '请选择县/区');
+    }
+
+    function updateSelectedTotal() {
+        const total = itemChecks
+            .filter(check => check.checked)
+            .reduce((sum, check) => sum + Number(check.dataset.subtotal || 0), 0);
+        if (selectedTotal) {
+            selectedTotal.textContent = total.toFixed(2);
+        }
+        if (selectAll) {
+            selectAll.checked = itemChecks.length > 0 && itemChecks.every(check => check.checked);
+            selectAll.indeterminate = itemChecks.some(check => check.checked) && !selectAll.checked;
+        }
+    }
+
+    if (provinceSelect) {
+        fillSelect(provinceSelect, Object.keys(regionData), '请选择省');
+        fillSelect(citySelect, [], '请选择市');
+        fillSelect(countySelect, [], '请选择县/区');
+        provinceSelect.addEventListener('change', updateCities);
+        citySelect.addEventListener('change', updateCounties);
+    }
+
+    itemChecks.forEach(check => check.addEventListener('change', updateSelectedTotal));
+    if (selectAll) {
+        selectAll.addEventListener('change', () => {
+            itemChecks.forEach(check => check.checked = selectAll.checked);
+            updateSelectedTotal();
+        });
+    }
+    if (showCheckout && checkoutForm) {
+        showCheckout.addEventListener('click', () => {
+            if (!itemChecks.some(check => check.checked)) {
+                alert('请先选择要结算的商品。');
+                return;
+            }
+            openCheckoutModal();
+        });
+    }
+    function openCheckoutModal() {
+        if (!checkoutModal) {
+            return;
+        }
+        checkoutModal.classList.remove('is-hidden');
+        document.body.classList.add('modal-open');
+        if (provinceSelect) {
+            provinceSelect.focus();
+        }
+    }
+
+    function closeCheckoutModal() {
+        if (!checkoutModal) {
+            return;
+        }
+        checkoutModal.classList.add('is-hidden');
+        document.body.classList.remove('modal-open');
+    }
+
+    [closeCheckout, cancelCheckout].forEach(button => {
+        if (button) {
+            button.addEventListener('click', closeCheckoutModal);
+        }
+    });
+    if (checkoutModal) {
+        checkoutModal.addEventListener('click', event => {
+            if (event.target === checkoutModal) {
+                closeCheckoutModal();
+            }
+        });
+    }
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && checkoutModal && !checkoutModal.classList.contains('is-hidden')) {
+            closeCheckoutModal();
+        }
+    });
+    if (checkoutForm) {
+        checkoutForm.addEventListener('submit', event => {
+            if (!itemChecks.some(check => check.checked)) {
+                event.preventDefault();
+                alert('请先选择要结算的商品。');
+            }
+        });
+    }
+    updateSelectedTotal();
+</script>
+<script th:if="${loginUser != null and loginUser.customer}" th:src="@{/js/chat-widget.js}"></script>
+</body>
+</html>

@@ -1,4 +1,17 @@
 target/
+**/target/
+**/dist/
+**/node_modules/
+
 .idea/
 *.iml
 *.log
+
+.env
+.env.*
+*.local
+application-local.properties
+backend/src/main/resources/application-local.properties
+
+uploads/
+backend/uploads/

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>管理员后台</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<header class="topbar">
+    <div class="topbar-left">
+        <a class="button home-button" th:href="@{/}">返回首页</a>
+        <span class="brand-text">管理员后台</span>
+    </div>
+    <nav class="topbar-actions"><span class="account-badge" th:if="${loginUser != null}" th:text="${loginUser.displayName + ' / ' + loginUser.role}"></span></nav>
+</header>
+<main class="page">
+    <h1>管理员后台</h1>
+    <section class="grid admin-menu">
+        <a class="card admin-card" th:href="@{/admin/applications}"><div class="card-body"><h3>商家申请审批</h3><p class="muted">查看并处理商家入驻申请。</p></div></a>
+        <a class="card admin-card" th:href="@{/admin/accounts}"><div class="card-body"><h3>账号管理</h3><p class="muted">按普通用户和商家分区管理账号。</p></div></a>
+        <a class="card admin-card" th:href="@{/admin/products}"><div class="card-body"><h3>所有商家商品</h3><p class="muted">查看商品并打回不合规内容。</p></div></a>
+        <a class="card admin-card" th:href="@{/admin/analytics}"><div class="card-body"><h3>运营数据看板</h3><p class="muted">查看埋点统计、用户画像、销售类目和推荐依据。</p></div></a>
+        <a class="card admin-card" th:href="@{/admin/ai}"><div class="card-body"><h3>AI 客服配置</h3><p class="muted">配置大模型 API、测试连接、查看客服会话和知识库。</p></div></a>
+    </section>
+</main>
+</body>
+</html>

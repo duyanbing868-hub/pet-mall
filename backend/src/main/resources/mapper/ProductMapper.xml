@@ -1,0 +1,237 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.petmall.mapper.ProductMapper">
+    <resultMap id="ProductMap" type="com.example.petmall.model.Product">
+        <id property="id" column="id"/>
+        <result property="merchantId" column="merchant_id"/>
+        <result property="merchantName" column="merchant_name"/>
+        <result property="name" column="name"/>
+        <result property="category" column="category"/>
+        <result property="price" column="price"/>
+        <result property="stock" column="stock"/>
+        <result property="imageUrl" column="image_url"/>
+        <result property="description" column="description"/>
+        <result property="status" column="status"/>
+        <result property="returnReason" column="return_reason"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <resultMap id="RecommendationMap" type="com.example.petmall.model.RecommendationView" extends="ProductMap">
+        <result property="recommendScore" column="recommend_score"/>
+        <result property="recommendReason" column="recommend_reason"/>
+        <result property="strategyName" column="strategy_name"/>
+    </resultMap>
+
+    <sql id="productColumns">
+        p.id, p.merchant_id, m.display_name as merchant_name, p.name, p.category,
+        p.price, p.stock, p.image_url, p.description, p.status, p.return_reason,
+        p.created_at, p.updated_at
+    </sql>
+
+    <select id="findById" resultMap="ProductMap">
+        select <include refid="productColumns"/>
+        from products p
+        join merchant_accounts m on m.id = p.merchant_id
+        where p.id = #{id}
+    </select>
+
+    <select id="listOnSale" resultMap="ProductMap">
+        select <include refid="productColumns"/>
+        from products p
+        join merchant_accounts m on m.id = p.merchant_id
+        <where>
+            p.status = 'ON_SALE'
+            and p.stock > 0
+            <if test="category != null and category != ''">
+                and p.category = #{category}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                and (p.name like concat('%', #{keyword}, '%') or p.description like concat('%', #{keyword}, '%'))
+            </if>
+        </where>
+        order by p.created_at desc
+    </select>
+
+    <select id="listByMerchant" resultMap="ProductMap">
+        select <include refid="productColumns"/>
+        from products p
+        join merchant_accounts m on m.id = p.merchant_id
+        where p.merchant_id = #{merchantId}
+        order by p.created_at desc
+    </select>
+
+    <select id="listAllForAdmin" resultMap="ProductMap">
+        select <include refid="productColumns"/>
+        from products p
+        join merchant_accounts m on m.id = p.merchant_id
+        order by p.created_at desc
+    </select>
+
+    <select id="recommendForCustomer" resultMap="RecommendationMap">
+        select <include refid="productColumns"/>,
+               (
+                   case when up.favorite_category is not null and p.category = up.favorite_category then 30 else 0 end
+                   + coalesce(pe.personal_score, 0)
+                   + coalesce(sales.sold_count, 0)
+               ) as recommend_score,
+               case
+                   when up.favorite_category is not null and p.category = up.favorite_category then concat('命中用户偏好类目：', up.favorite_category)
+                   when coalesce(pe.personal_score, 0) > 0 then '用户近期浏览/加购/购买过相关商品'
+                   when coalesce(sales.sold_count, 0) > 0 then '平台热销商品，作为热门兜底推荐'
+                   else '新品补充推荐，丰富用户选择'
+               end as recommend_reason,
+               case
+                   when up.favorite_category is not null and p.category = up.favorite_category then '内容推荐'
+                   when coalesce(pe.personal_score, 0) > 0 then '行为协同'
+                   when coalesce(sales.sold_count, 0) > 0 then '热门推荐'
+                   else '冷启动补充'
+               end as strategy_name
+        from products p
+        join merchant_accounts m on m.id = p.merchant_id
+        left join user_profiles up on up.customer_id = #{customerId}
+        left join (
+            select product_id,
+                   sum(case event_type when 'PURCHASE' then 6 when 'ADD_CART' then 3 when 'VIEW_PRODUCT' then 1 else 0 end) as personal_score
+            from behavior_events
+            where customer_id = #{customerId}
+            group by product_id
+        ) pe on pe.product_id = p.id
+        left join (
+            select product_id, sum(quantity) as sold_count
+            from product_orders
+            where status != 'CANCELLED'
+            group by product_id
+        ) sales on sales.product_id = p.id
+        where p.status = 'ON_SALE' and p.stock > 0
+        order by
+            case when up.favorite_category is not null and p.category = up.favorite_category then 30 else 0 end
+            + coalesce(pe.personal_score, 0)
+            + coalesce(sales.sold_count, 0) desc,
+            p.updated_at desc
+        limit #{limit}
+    </select>
+
+    <select id="recommendByProfile" resultMap="RecommendationMap">
+        select <include refid="productColumns"/>,
+               (
+                   case when up.favorite_category is not null and p.category = up.favorite_category then 80 else 0 end
+                   + coalesce(sales.sold_count, 0) * 2
+                   + case when p.updated_at >= date_sub(current_timestamp, interval 30 day) then 5 else 0 end
+               ) as recommend_score,
+               case
+                   when up.favorite_category is not null and p.category = up.favorite_category then concat('画像偏好命中：', up.favorite_category)
+                   when up.favorite_category is null then '用户画像不足，按热销商品补充'
+                   else concat('非偏好类目补充，当前偏好：', up.favorite_category)
+               end as recommend_reason,
+               '画像偏好' as strategy_name
+        from products p
+        join merchant_accounts m on m.id = p.merchant_id
+        left join user_profiles up on up.customer_id = #{customerId}
+        left join (
+            select product_id, sum(quantity) as sold_count
+            from product_orders
+            where status != 'CANCELLED'
+            group by product_id
+        ) sales on sales.product_id = p.id
+        where p.status = 'ON_SALE' and p.stock > 0
+        order by
+            case when up.favorite_category is not null and p.category = up.favorite_category then 80 else 0 end
+            + coalesce(sales.sold_count, 0) * 2
+            + case when p.updated_at >= date_sub(current_timestamp, interval 30 day) then 5 else 0 end desc,
+            p.updated_at desc
+        limit #{limit}
+    </select>
+
+    <select id="recommendByBehavior" resultMap="RecommendationMap">
+        select <include refid="productColumns"/>,
+               coalesce(pe.category_score, 0) * 6
+               + coalesce(pe.product_score, 0) * 4
+               + coalesce(sales.sold_count, 0) as recommend_score,
+               case
+                   when coalesce(pe.product_score, 0) > 0 then '用户直接浏览、加购或购买过该商品'
+                   when coalesce(pe.category_score, 0) > 0 then '用户近期行为集中在该商品类目'
+                   when coalesce(sales.sold_count, 0) > 0 then '行为数据不足，使用热销商品兜底'
+                   else '探索型推荐，补充用户未接触商品'
+               end as recommend_reason,
+               '行为协同' as strategy_name
+        from products p
+        join merchant_accounts m on m.id = p.merchant_id
+        left join (
+            select p2.id as product_id,
+                   sum(case when e.product_id = p2.id then case e.event_type when 'PURCHASE' then 6 when 'ADD_CART' then 3 when 'VIEW_PRODUCT' then 1 else 0 end else 0 end) as product_score,
+                   sum(case when e.category = p2.category then case e.event_type when 'PURCHASE' then 6 when 'ADD_CART' then 3 when 'VIEW_PRODUCT' then 1 else 0 end else 0 end) as category_score
+            from products p2
+            left join behavior_events e on e.customer_id = #{customerId}
+            group by p2.id
+        ) pe on pe.product_id = p.id
+        left join (
+            select product_id, sum(quantity) as sold_count
+            from product_orders
+            where status != 'CANCELLED'
+            group by product_id
+        ) sales on sales.product_id = p.id
+        where p.status = 'ON_SALE' and p.stock > 0
+        order by coalesce(pe.category_score, 0) * 6 + coalesce(pe.product_score, 0) * 4 + coalesce(sales.sold_count, 0) desc,
+                 p.updated_at desc
+        limit #{limit}
+    </select>
+
+    <select id="listHotProducts" resultMap="RecommendationMap">
+        select <include refid="productColumns"/>,
+               coalesce(sales.sold_count, 0) * 4 + coalesce(events.event_count, 0) as recommend_score,
+               case
+                   when coalesce(sales.sold_count, 0) > 0 then '未登录或冷启动用户，按平台销量和互动热度推荐'
+                   else '新品热度待积累，作为探索推荐'
+               end as recommend_reason,
+               '热门推荐' as strategy_name
+        from products p
+        join merchant_accounts m on m.id = p.merchant_id
+        left join (
+            select product_id, sum(quantity) as sold_count
+            from product_orders
+            where status != 'CANCELLED'
+            group by product_id
+        ) sales on sales.product_id = p.id
+        left join (
+            select product_id, count(*) as event_count
+            from behavior_events
+            group by product_id
+        ) events on events.product_id = p.id
+        where p.status = 'ON_SALE' and p.stock > 0
+        order by coalesce(sales.sold_count, 0) * 4 + coalesce(events.event_count, 0) desc,
+                 p.created_at desc
+        limit #{limit}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        insert into products(merchant_id, name, category, price, stock, image_url, description, status)
+        values(#{merchantId}, #{name}, #{category}, #{price}, #{stock}, #{imageUrl}, #{description}, 'ON_SALE')
+    </insert>
+
+    <update id="updateByMerchant">
+        update products
+        set name = #{name}, category = #{category}, price = #{price}, stock = #{stock},
+            image_url = #{imageUrl}, description = #{description}, updated_at = current_timestamp
+        where id = #{id} and merchant_id = #{merchantId} and status != 'RETURNED'
+    </update>
+
+    <update id="updateStatus">
+        update products
+        set status = #{status}, return_reason = #{returnReason}, updated_at = current_timestamp
+        where id = #{id}
+    </update>
+
+    <update id="updateMerchantStatus">
+        update products
+        set status = #{status}, updated_at = current_timestamp
+        where id = #{id} and merchant_id = #{merchantId} and status != 'RETURNED'
+    </update>
+
+    <update id="decreaseStock">
+        update products set stock = stock - #{quantity}
+        where id = #{id} and stock >= #{quantity} and status = 'ON_SALE'
+    </update>
+</mapper>

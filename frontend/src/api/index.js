@@ -1,0 +1,15 @@
+import request from '@/utils/request'
+
+export const getProducts = (params) => request.get('/api/mall/products', { params })
+export const getProduct = (id) => request.get(`/api/mall/products/${id}`)
+export const getCart = () => request.get('/api/mall/cart')
+export const addCart = (data) => request.post('/api/mall/cart/add', data)
+export const updateCart = (data) => request.post('/api/mall/cart/update', data)
+export const removeCart = (data) => request.post('/api/mall/cart/remove', data)
+export const checkout = (data) => request.post('/api/mall/checkout', data)
+export const getOrders = () => request.get('/api/mall/orders')
+export const cancelOrder = (data) => request.post('/api/mall/orders/cancel', data)
+export const trackEvent = (data) => request.post('/api/mall/events', data)
+export const chatLatest = () => request.get('/api/chat/latest')
+export const chatSend = (data) => request.post('/api/chat/send', data)
+export const chatAsr = (data) => request.post('/api/chat/asr', data)

@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>智能营销运营中心</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<header class="topbar">
+    <div class="topbar-left">
+        <a class="button home-button" th:href="@{/admin}">返回后台</a>
+        <span class="brand-text">智能营销运营中心</span>
+    </div>
+    <nav class="topbar-actions">
+        <span class="account-badge" th:if="${loginUser != null}" th:text="${loginUser.displayName + ' / ' + loginUser.role}"></span>
+    </nav>
+</header>
+
+<main class="page analytics-page">
+    <section class="dashboard-head">
+        <div>
+            <h1>智能营销数据展示</h1>
+            <p class="muted">参考微商城智能营销系统，将埋点、画像、可视化和推荐算法集中展示，便于演示完整的数据闭环。</p>
+        </div>
+    </section>
+
+    <section class="metric-grid">
+        <div class="metric-card">
+            <span class="metric-label">今日事件</span>
+            <strong th:text="${todayEvents}">0</strong>
+            <small>前端页面访问、搜索和后端业务行为</small>
+        </div>
+        <div class="metric-card" th:each="metric : ${eventMetrics}">
+            <span class="metric-label" th:text="${metric.label}"></span>
+            <strong th:text="${metric.value}"></strong>
+            <small>行为埋点累计</small>
+        </div>
+    </section>
+
+    <section class="analytics-tabs">
+        <a href="#overview">运营看板</a>
+        <a href="#events">埋点明细</a>
+        <a href="#profiles">用户画像</a>
+        <a href="#recommend">推荐实验</a>
+    </section>
+
+    <section id="overview" class="analytics-grid wide">
+        <div class="panel chart-panel">
+            <h2>销售趋势</h2>
+            <div class="bar-list trend-bars">
+                <div class="bar-row" th:each="metric : ${salesTrend}">
+                    <span th:text="${metric.label}"></span>
+                    <div class="bar-track revenue"><i th:style="'width:' + ${metric.value * 100 / (salesTrend[0].value == 0 ? 1 : salesTrend[0].value)} + '%'"></i></div>
+                    <b th:text="${metric.value}"></b>
+                </div>
+            </div>
+        </div>
+        <div class="panel chart-panel">
+            <h2>转化漏斗</h2>
+            <div class="funnel">
+                <div class="funnel-step" th:each="metric : ${conversionFunnel}">
+                    <span th:text="${metric.label}"></span>
+                    <strong th:text="${metric.value}"></strong>
+                </div>
+            </div>
+        </div>
+        <div class="panel chart-panel">
+            <h2>用户分层</h2>
+            <div class="bar-list">
+                <div class="bar-row" th:each="metric : ${userSegments}">
+                    <span th:text="${metric.label}"></span>
+                    <div class="bar-track"><i th:style="'width:' + ${metric.value * 100 / (userSegments[0].value == 0 ? 1 : userSegments[0].value)} + '%'"></i></div>
+                    <b th:text="${metric.value}"></b>
+                </div>
+            </div>
+        </div>
+        <div class="panel chart-panel">
+            <h2>类目热度 / 销售额</h2>
+            <div class="split-bars">
+                <div>
+                    <h3>互动热度</h3>
+                    <div class="bar-list compact">
+                        <div class="bar-row" th:each="metric : ${categoryMetrics}">
+                            <span th:text="${metric.label}"></span>
+                            <div class="bar-track"><i th:style="'width:' + ${metric.value * 100 / (categoryMetrics[0].value == 0 ? 1 : categoryMetrics[0].value)} + '%'"></i></div>
+                            <b th:text="${metric.value}"></b>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <h3>销售额</h3>
+                    <div class="bar-list compact">
+                        <div class="bar-row" th:each="metric : ${revenueByCategory}">
+                            <span th:text="${metric.label}"></span>
+                            <div class="bar-track revenue"><i th:style="'width:' + ${metric.value * 100 / (revenueByCategory[0].value == 0 ? 1 : revenueByCategory[0].value)} + '%'"></i></div>
+                            <b th:text="${metric.value}"></b>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="events" class="panel">
+        <div class="section-title">
+            <h2>前后端数据埋点明细</h2>
+            <span class="muted">前端：PAGE_VIEW / SEARCH；后端：VIEW_PRODUCT / ADD_CART / PURCHASE</span>
+        </div>
+        <table>
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>用户</th>
+                <th>事件</th>
+                <th>商品</th>
+                <th>类目</th>
+                <th>来源</th>
+                <th>数量</th>
+                <th>时间</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="event : ${recentEvents}">
+                <td th:text="${event.id}"></td>
+                <td th:text="${event.customerName}"></td>
+                <td><span class="event-tag" th:text="${event.eventType}"></span></td>
+                <td th:text="${event.productName ?: '-'}"></td>
+                <td th:text="${event.category ?: '-'}"></td>
+                <td th:text="${event.source ?: '-'}"></td>
+                <td th:text="${event.quantity}"></td>
+                <td th:text="${#temporals.format(event.createdAt, 'MM-dd HH:mm')}"></td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section id="profiles" class="panel">
+        <div class="section-title">
+            <h2>用户画像系统</h2>
+            <span class="muted">按行为分、消费金额、最近消费和偏好类目生成标签</span>
+        </div>
+        <table>
+            <thead>
+            <tr>
+                <th>用户</th>
+                <th>标签</th>
+                <th>分层</th>
+                <th>偏好</th>
+                <th>R/F/M</th>
+                <th>行为</th>
+                <th>最近活跃</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="profile : ${profiles}">
+                <td th:text="${profile.customerName}"></td>
+                <td>
+                    <span class="tag-chip" th:text="${profile.activityLevel}"></span>
+                    <span class="tag-chip warning" th:text="${profile.spendingLevel}"></span>
+                </td>
+                <td><strong th:text="${profile.segmentName}"></strong></td>
+                <td><span class="pill" th:text="${profile.favoriteCategory}"></span></td>
+                <td>
+                    <div class="rfm-mini">
+                        <span th:text="'R ' + ${profile.recencyDays} + '天'"></span>
+                        <span th:text="'F ' + ${profile.orderCount}"></span>
+                        <span th:text="'M ￥' + ${profile.totalAmount}"></span>
+                    </div>
+                </td>
+                <td th:text="${'浏览 ' + profile.browseCount + ' / 加购 ' + profile.cartCount + ' / 活跃分 ' + profile.activityScore}"></td>
+                <td th:text="${#temporals.format(profile.lastActiveAt, 'yyyy-MM-dd HH:mm')}"></td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section id="recommend" class="panel">
+        <div class="section-title">
+            <h2>智能推荐算法实验台</h2>
+            <span class="muted">展示混合推荐：类目偏好 + 个人行为 + 平台热销 + 冷启动兜底</span>
+        </div>
+        <form class="toolbar recommend-form" th:action="@{/admin/analytics}" method="get">
+            <label>用户ID</label>
+            <input type="number" name="recommendCustomerId" min="1" th:value="${recommendCustomerId}">
+            <button type="submit">生成推荐</button>
+        </form>
+        <section class="recommend-grid">
+            <a class="recommend-card" th:each="item : ${recommendations}" th:href="@{/products/{id}(id=${item.id})}">
+                <img th:src="@{${item.imageUrl}}" alt="推荐商品">
+                <div>
+                    <h3 th:text="${item.name}"></h3>
+                    <p class="muted" th:text="${item.category + ' / ￥' + item.price}"></p>
+                    <div class="score-line">
+                        <span th:text="${item.strategyName}"></span>
+                        <strong th:text="${item.recommendScore}"></strong>
+                    </div>
+                    <p class="reason" th:text="${item.recommendReason}"></p>
+                </div>
+            </a>
+        </section>
+    </section>
+</main>
+</body>
+</html>
